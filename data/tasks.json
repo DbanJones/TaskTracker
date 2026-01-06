@@ -1,0 +1,18 @@
+{
+  "tasks": [],
+  "completedTasks": [],
+  "categories": [],
+  "lastRecurringCheck": null,
+  "streaks": {
+    "david": {
+      "current": 0,
+      "longest": 0,
+      "lastDate": null
+    },
+    "sammy": {
+      "current": 0,
+      "longest": 0,
+      "lastDate": null
+    }
+  }
+}

@@ -1,0 +1,2450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Tracker - David & Sammy</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #f8fafc 0%, #ffffff 50%, #eef2ff 100%);
+      min-height: 100vh;
+      color: #1f2937;
+      line-height: 1.5;
+    }
+
+    /* Animations */
+    @keyframes confetti {
+      0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0); opacity: 0; }
+    }
+    @keyframes modal-in {
+      0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes toast-in {
+      0% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+      100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+    @keyframes fade-in {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    .animate-confetti { animation: confetti 0.6s ease-out forwards; }
+    .animate-modal-in { animation: modal-in 0.2s ease-out; }
+    .animate-toast-in { animation: toast-in 0.3s ease-out; }
+    .animate-fade-in { animation: fade-in 0.2s ease-out; }
+    .animate-pulse { animation: pulse 2s ease-in-out infinite; }
+
+    /* Tooltip */
+    .tooltip-container {
+      position: relative;
+      display: inline-flex;
+    }
+    .tooltip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: white;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.15s ease;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .tooltip::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-top-color: #1f2937;
+    }
+    .tooltip-container:hover .tooltip {
+      opacity: 1;
+      visibility: visible;
+    }
+    .tooltip.tooltip-right {
+      left: calc(100% + 8px);
+      bottom: 50%;
+      transform: translateY(50%);
+    }
+    .tooltip.tooltip-right::after {
+      top: 50%;
+      left: -6px;
+      transform: translateY(-50%);
+      border: 6px solid transparent;
+      border-right-color: #1f2937;
+    }
+
+    /* Header */
+    .header {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(229, 231, 235, 0.5);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .header-inner {
+      max-width: 56rem;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 4rem;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .logo-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      background: linear-gradient(135deg, #6366f1, #9333ea);
+      border-radius: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3);
+      color: white;
+    }
+    .logo-text h1 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #111827;
+    }
+    .logo-text p {
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .view-toggle {
+      display: flex;
+      background: #f3f4f6;
+      border-radius: 0.75rem;
+      padding: 0.25rem;
+    }
+    .view-btn {
+      padding: 0.375rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: transparent;
+      color: #6b7280;
+    }
+    .view-btn.active {
+      background: white;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      color: #111827;
+    }
+    .icon-btn {
+      padding: 0.625rem;
+      border-radius: 0.75rem;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: #6b7280;
+      transition: all 0.15s;
+    }
+    .icon-btn:hover {
+      background: #f3f4f6;
+      color: #374151;
+    }
+    .new-task-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.625rem 1.25rem;
+      background: linear-gradient(135deg, #6366f1, #9333ea);
+      color: white;
+      border: none;
+      border-radius: 0.75rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3);
+      transition: all 0.2s;
+    }
+    .new-task-btn:hover {
+      box-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.4);
+      transform: translateY(-1px);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+      padding-bottom: 1px;
+    }
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      font-weight: 500;
+      font-size: 0.875rem;
+      white-space: nowrap;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      color: #6b7280;
+      transition: all 0.15s;
+    }
+    .tab:hover {
+      color: #374151;
+    }
+    .tab.active {
+      border-bottom-color: #6366f1;
+      color: #6366f1;
+    }
+    .tab-count {
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #f3f4f6;
+      color: #6b7280;
+    }
+    .tab.active .tab-count {
+      background: #e0e7ff;
+      color: #4338ca;
+    }
+
+    /* Main */
+    .main {
+      max-width: 56rem;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Top Tasks Preview */
+    .top-tasks-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 640px) {
+      .top-tasks-section { grid-template-columns: 1fr; }
+    }
+    .top-tasks-card {
+      background: white;
+      border-radius: 1rem;
+      border: 1px solid #f3f4f6;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      overflow: hidden;
+    }
+    .top-tasks-header {
+      padding: 0.875rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    .top-tasks-header.david { background: #eff6ff; color: #1e40af; }
+    .top-tasks-header.sammy { background: #fdf2f8; color: #9d174d; }
+    .top-tasks-list {
+      padding: 0.5rem;
+    }
+    .top-task-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.625rem 0.75rem;
+      border-radius: 0.5rem;
+      transition: all 0.15s;
+    }
+    .top-task-item:hover {
+      background: #f9fafb;
+    }
+    .top-task-priority {
+      display: flex;
+      gap: 0.125rem;
+      color: #fbbf24;
+    }
+    .top-task-icon {
+      font-size: 1rem;
+    }
+    .top-task-title {
+      flex: 1;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #374151;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .top-tasks-empty {
+      padding: 1.5rem;
+      text-align: center;
+      color: #9ca3af;
+      font-size: 0.875rem;
+    }
+
+    /* Quick Add Bar */
+    .quick-add {
+      background: white;
+      border-radius: 1rem;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+      border: 1px solid #f3f4f6;
+      overflow: hidden;
+      transition: all 0.3s;
+    }
+    .quick-add-main {
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .quick-add-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0.75rem;
+      background: linear-gradient(135deg, #6366f1, #9333ea);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      flex-shrink: 0;
+      box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3);
+    }
+    .quick-add-input {
+      flex: 1;
+      font-size: 1.125rem;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #111827;
+    }
+    .quick-add-input::placeholder {
+      color: #9ca3af;
+    }
+    .quick-add-submit {
+      padding: 0.5rem 1.25rem;
+      background: linear-gradient(135deg, #6366f1, #9333ea);
+      color: white;
+      border: none;
+      border-radius: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3);
+      transition: all 0.2s;
+    }
+    .quick-add-submit:hover {
+      box-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.4);
+      transform: translateY(-1px);
+    }
+    .quick-add-options {
+      padding: 0.75rem 1rem;
+      border-top: 1px solid #f3f4f6;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: all 0.3s;
+    }
+    .quick-add-options.expanded {
+      max-height: 10rem;
+      opacity: 1;
+      padding: 0.75rem 1rem;
+    }
+    .option-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .option-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6b7280;
+    }
+    .option-pills {
+      display: flex;
+      gap: 0.25rem;
+    }
+    .option-pill {
+      padding: 0.25rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: #f3f4f6;
+      color: #6b7280;
+    }
+    .option-pill.active {
+      background: #e0e7ff;
+      color: #4338ca;
+    }
+    .option-select {
+      padding: 0.25rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      background: #f3f4f6;
+      color: #374151;
+      border: none;
+      cursor: pointer;
+    }
+    .category-suggestion {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      background: #fef3c7;
+      border-radius: 0.5rem;
+      font-size: 0.75rem;
+      color: #92400e;
+    }
+    .category-suggestion button {
+      background: #fbbf24;
+      color: white;
+      border: none;
+      padding: 0.125rem 0.5rem;
+      border-radius: 0.25rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Task Card */
+    .task-card {
+      background: white;
+      border-radius: 1rem;
+      border: 1px solid #f3f4f6;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s;
+      overflow: hidden;
+      position: relative;
+    }
+    .task-card:hover {
+      border-color: #e5e7eb;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+    }
+    .task-card.completing {
+      transform: scale(0.95);
+      opacity: 0.5;
+    }
+    .task-card-inner {
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .task-card.has-category {
+      border-left: 4px solid var(--category-color);
+    }
+    .task-check {
+      flex-shrink: 0;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      border: 2px solid #d1d5db;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: transparent;
+      transition: all 0.2s;
+      margin-top: 0.125rem;
+    }
+    .task-check:hover {
+      border-color: #10b981;
+      background: #ecfdf5;
+      color: #10b981;
+    }
+    .task-check.disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+    .task-check.disabled:hover {
+      border-color: #d1d5db;
+      background: transparent;
+      color: transparent;
+    }
+    .task-content {
+      flex: 1;
+      min-width: 0;
+    }
+    .task-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .task-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .task-category-icon {
+      font-size: 1.125rem;
+    }
+    .task-title {
+      font-weight: 600;
+      color: #111827;
+      line-height: 1.4;
+    }
+    .task-title.compact { font-size: 1rem; }
+    .task-title.detailed { font-size: 1.125rem; }
+    .task-desc {
+      color: #6b7280;
+      margin-top: 0.375rem;
+      line-height: 1.5;
+    }
+    .quick-assign {
+      display: flex;
+      gap: 0.375rem;
+      opacity: 0;
+      transform: translateX(0.5rem);
+      transition: all 0.2s;
+    }
+    .task-card:hover .quick-assign {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    .quick-assign-btn {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 50%;
+      background: #f3f4f6;
+      border: none;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #6b7280;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .quick-assign-btn:hover {
+      background: #e0e7ff;
+      color: #4338ca;
+      transform: scale(1.1);
+    }
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+    .task-meta.compact { margin-top: 0.625rem; }
+    .unassigned-warning {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.25rem 0.625rem;
+      background: #fef3c7;
+      border-radius: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #92400e;
+    }
+
+    /* Stars */
+    .stars {
+      display: flex;
+      gap: 0.125rem;
+    }
+    .star {
+      cursor: pointer;
+      transition: all 0.15s;
+      color: #d1d5db;
+    }
+    .star:hover { transform: scale(1.25); }
+    .star.filled { color: #fbbf24; }
+    .star.readonly { cursor: default; }
+    .star.readonly:hover { transform: none; }
+
+    /* Badges */
+    .badge {
+      padding: 0.25rem 0.625rem;
+      border-radius: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+    .badge-category {
+      background: var(--badge-bg);
+      color: var(--badge-color);
+    }
+    .badge-date {
+      background: #f3f4f6;
+      color: #6b7280;
+    }
+    .badge-date.overdue {
+      background: #fef2f2;
+      color: #dc2626;
+    }
+    .badge-recurring {
+      background: #eef2ff;
+      color: #6366f1;
+    }
+
+    /* Task Actions */
+    .task-actions {
+      display: flex;
+      gap: 0.25rem;
+      opacity: 0;
+      transition: all 0.2s;
+    }
+    .task-card:hover .task-actions {
+      opacity: 1;
+    }
+    .task-action {
+      padding: 0.5rem;
+      border-radius: 0.75rem;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: #9ca3af;
+      transition: all 0.15s;
+    }
+    .task-action:hover {
+      background: #f3f4f6;
+      color: #6b7280;
+    }
+    .task-action.delete:hover {
+      background: #fef2f2;
+      color: #dc2626;
+    }
+
+    /* Completed Task */
+    .completed-card {
+      background: #f9fafb;
+      border-radius: 1rem;
+      border: 1px solid #f3f4f6;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: all 0.2s;
+    }
+    .completed-card:hover {
+      background: #f3f4f6;
+    }
+    .completed-check {
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      background: #dcfce7;
+      color: #16a34a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .completed-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .completed-title {
+      font-weight: 500;
+      color: #9ca3af;
+      text-decoration: line-through;
+    }
+    .completed-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+    .completed-meta span {
+      font-size: 0.75rem;
+      color: #9ca3af;
+    }
+    .restore-btn {
+      padding: 0.5rem;
+      border-radius: 0.75rem;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: #9ca3af;
+      opacity: 0;
+      transition: all 0.2s;
+    }
+    .completed-card:hover .restore-btn {
+      opacity: 1;
+    }
+    .restore-btn:hover {
+      background: white;
+      color: #6b7280;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 1rem;
+    }
+    .empty-emoji {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+    }
+    .empty-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 0.5rem;
+    }
+    .empty-subtitle {
+      color: #6b7280;
+      margin-bottom: 1.5rem;
+    }
+    .empty-btn {
+      padding: 0.75rem 1.5rem;
+      background: linear-gradient(135deg, #6366f1, #9333ea);
+      color: white;
+      border: none;
+      border-radius: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3);
+      transition: all 0.2s;
+    }
+    .empty-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Confetti */
+    .confetti-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 10;
+    }
+    .confetti-particle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 1rem;
+    }
+    .modal {
+      background: white;
+      border-radius: 1.5rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      width: 100%;
+      max-width: 28rem;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid #f3f4f6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #111827;
+    }
+    .modal-close {
+      padding: 0.5rem;
+      border-radius: 0.75rem;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: #9ca3af;
+      transition: all 0.15s;
+    }
+    .modal-close:hover {
+      background: #f3f4f6;
+      color: #6b7280;
+    }
+    .modal-body {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 0.5rem;
+    }
+    .form-input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: #f9fafb;
+      border: none;
+      border-radius: 0.75rem;
+      font-size: 1rem;
+      color: #111827;
+      outline: none;
+      transition: all 0.15s;
+    }
+    .form-input:focus {
+      box-shadow: 0 0 0 2px #6366f1;
+    }
+    .form-input::placeholder {
+      color: #9ca3af;
+    }
+    textarea.form-input {
+      resize: none;
+      font-family: inherit;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .star-input {
+      background: #f9fafb;
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+    }
+    .form-select {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: #f9fafb;
+      border: none;
+      border-radius: 0.75rem;
+      font-size: 1rem;
+      color: #111827;
+      cursor: pointer;
+      outline: none;
+    }
+    .form-select:focus {
+      box-shadow: 0 0 0 2px #6366f1;
+    }
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem;
+      border-radius: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: #f9fafb;
+    }
+    .checkbox-group:hover {
+      background: #f3f4f6;
+    }
+    .checkbox-group.checked {
+      background: #eef2ff;
+    }
+    .checkbox-box {
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: 0.375rem;
+      border: 2px solid #d1d5db;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      color: white;
+      flex-shrink: 0;
+    }
+    .checkbox-group.checked .checkbox-box {
+      background: #6366f1;
+      border-color: #6366f1;
+    }
+    .checkbox-label {
+      font-weight: 500;
+      color: #374151;
+    }
+    .checkbox-group.checked .checkbox-label {
+      color: #312e81;
+    }
+    .checkbox-hint {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-top: 0.125rem;
+    }
+    .form-actions {
+      display: flex;
+      gap: 0.75rem;
+      padding-top: 0.5rem;
+    }
+    .btn {
+      flex: 1;
+      padding: 0.75rem 1.5rem;
+      border-radius: 0.75rem;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: none;
+    }
+    .btn-secondary {
+      background: #f3f4f6;
+      color: #374151;
+    }
+    .btn-secondary:hover {
+      background: #e5e7eb;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #9333ea);
+      color: white;
+      box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3);
+    }
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+    .ai-suggestion {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.625rem 1rem;
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+    }
+    .ai-suggestion-icon {
+      font-size: 1rem;
+    }
+    .ai-suggestion-text {
+      flex: 1;
+      color: #92400e;
+    }
+    .ai-suggestion-btn {
+      padding: 0.375rem 0.75rem;
+      background: #f59e0b;
+      color: white;
+      border: none;
+      border-radius: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ai-suggestion-btn:hover {
+      background: #d97706;
+    }
+
+    /* Category Modal */
+    .category-list {
+      max-height: 15rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .category-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem;
+      background: #f9fafb;
+      border-radius: 0.75rem;
+    }
+    .category-item-info {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .category-color {
+      width: 1rem;
+      height: 1rem;
+      border-radius: 50%;
+    }
+    .category-icon {
+      font-size: 1rem;
+    }
+    .category-name {
+      font-weight: 500;
+      color: #374151;
+    }
+    .category-remove {
+      padding: 0.375rem;
+      border-radius: 0.5rem;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: #9ca3af;
+      transition: all 0.15s;
+    }
+    .category-remove:hover {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+    .category-add {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .color-input {
+      width: 3rem;
+      height: 2.75rem;
+      border-radius: 0.75rem;
+      border: none;
+      cursor: pointer;
+    }
+    .category-add-btn {
+      padding: 0.75rem 1rem;
+      background: linear-gradient(135deg, #6366f1, #9333ea);
+      color: white;
+      border: none;
+      border-radius: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .category-add-btn:hover {
+      opacity: 0.9;
+    }
+
+    /* Dashboard */
+    .dashboard { display: flex; flex-direction: column; gap: 1.5rem; }
+    .date-range {
+      background: white;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      border: 1px solid #f3f4f6;
+      padding: 1.25rem;
+    }
+    .date-range-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+    }
+    .date-range-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #374151;
+    }
+    .date-range-inputs {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .date-input {
+      padding: 0.5rem 1rem;
+      background: #f9fafb;
+      border: none;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      outline: none;
+    }
+    .date-input:focus {
+      box-shadow: 0 0 0 2px #6366f1;
+    }
+    .date-separator {
+      color: #9ca3af;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+    @media (min-width: 768px) {
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .stat-card {
+      background: white;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      border: 1px solid #f3f4f6;
+      padding: 1.25rem;
+      transition: all 0.2s;
+    }
+    .stat-card:hover {
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.08);
+    }
+    .stat-label {
+      font-size: 0.875rem;
+      color: #6b7280;
+      margin-bottom: 0.25rem;
+    }
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    .stat-icon {
+      font-size: 1.5rem;
+    }
+    .contribution-card {
+      background: white;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      border: 1px solid #f3f4f6;
+      padding: 1.5rem;
+    }
+    .card-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 1.25rem;
+    }
+    .contribution-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.25rem;
+    }
+    .person-card {
+      border-radius: 1rem;
+      padding: 1.5rem;
+      text-align: center;
+    }
+    .person-card.david { background: #eff6ff; }
+    .person-card.sammy { background: #fdf2f8; }
+    .person-name {
+      font-size: 1.125rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .person-card.david .person-name { color: #1e40af; }
+    .person-card.sammy .person-name { color: #9d174d; }
+    .person-stars {
+      font-size: 3rem;
+      font-weight: 900;
+    }
+    .person-card.david .person-stars { color: #3b82f6; }
+    .person-card.sammy .person-stars { color: #ec4899; }
+    .person-tasks {
+      font-size: 0.875rem;
+      margin-top: 0.25rem;
+    }
+    .person-card.david .person-tasks { color: #1e40af; }
+    .person-card.sammy .person-tasks { color: #9d174d; }
+    .weekly-chart { display: flex; flex-direction: column; gap: 1rem; }
+    .week-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .week-label {
+      width: 5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #6b7280;
+      flex-shrink: 0;
+    }
+    .week-bar-container {
+      flex: 1;
+      height: 2.5rem;
+      background: #f3f4f6;
+      border-radius: 9999px;
+      overflow: hidden;
+      display: flex;
+    }
+    .week-bar-david {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #6366f1);
+      transition: width 0.7s ease;
+    }
+    .week-bar-sammy {
+      height: 100%;
+      background: linear-gradient(90deg, #ec4899, #f43f5e);
+      transition: width 0.7s ease;
+    }
+    .week-total {
+      width: 4rem;
+      text-align: right;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+    .chart-legend {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid #f3f4f6;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .legend-color {
+      width: 1rem;
+      height: 1rem;
+      border-radius: 50%;
+    }
+    .legend-color.david { background: linear-gradient(135deg, #3b82f6, #6366f1); }
+    .legend-color.sammy { background: linear-gradient(135deg, #ec4899, #f43f5e); }
+    .legend-label {
+      font-size: 0.875rem;
+      color: #6b7280;
+    }
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+    @media (min-width: 768px) {
+      .category-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .category-stat {
+      padding: 1rem;
+      border-radius: 0.75rem;
+      background: #f9fafb;
+      border-left: 4px solid var(--cat-color);
+    }
+    .category-stat-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .category-stat-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #374151;
+    }
+    .category-stat-value {
+      display: flex;
+      align-items: baseline;
+      gap: 0.25rem;
+      margin-top: 0.25rem;
+    }
+    .category-stat-stars {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #111827;
+    }
+    .category-stat-star-icon {
+      color: #fbbf24;
+    }
+    .category-stat-count {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-left: 0.25rem;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: white;
+      padding: 1rem 1.25rem;
+      border-radius: 1rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      z-index: 50;
+    }
+    .toast-message {
+      font-weight: 500;
+    }
+    .toast-undo {
+      padding: 0.375rem 1rem;
+      background: rgba(255,255,255,0.2);
+      border: none;
+      border-radius: 0.5rem;
+      color: white;
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .toast-undo:hover {
+      background: rgba(255,255,255,0.3);
+    }
+
+    /* Mobile adjustments */
+    @media (max-width: 640px) {
+      .new-task-btn span { display: none; }
+      .new-task-btn { padding: 0.625rem; }
+      .header-inner { padding: 0 1rem; }
+      .main { padding: 1rem; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // Storage utilities
+    const STORAGE_KEYS = { tasks: 'todo_tasks_v3', completed: 'todo_completed_v3', categories: 'todo_categories_v3' };
+    const loadFromStorage = (key, defaultValue) => {
+      try { const stored = localStorage.getItem(key); return stored ? JSON.parse(stored) : defaultValue; } catch { return defaultValue; }
+    };
+    const saveToStorage = (key, data) => localStorage.setItem(key, JSON.stringify(data));
+
+    // Categories with icons
+    const DEFAULT_CATEGORIES = [
+      { id: 'home', name: 'Home', color: '#10B981', bg: '#ECFDF5', icon: '🏠' },
+      { id: 'admin', name: 'Admin', color: '#6366F1', bg: '#EEF2FF', icon: '📋' },
+      { id: 'shopping', name: 'Shopping', color: '#F59E0B', bg: '#FFFBEB', icon: '🛒' },
+      { id: 'work', name: 'Work', color: '#3B82F6', bg: '#EFF6FF', icon: '💼' },
+      { id: 'health', name: 'Health', color: '#EC4899', bg: '#FDF2F8', icon: '❤️' },
+      { id: 'finance', name: 'Finance', color: '#8B5CF6', bg: '#F5F3FF', icon: '💰' }
+    ];
+
+    // Category prediction keywords
+    const CATEGORY_KEYWORDS = {
+      home: ['clean', 'laundry', 'dishes', 'vacuum', 'garden', 'mow', 'fix', 'repair', 'house', 'room', 'kitchen', 'bathroom', 'bedroom', 'garage', 'trash', 'bin', 'wash', 'tidy', 'organize', 'declutter', 'furniture', 'plant', 'water plants'],
+      admin: ['email', 'call', 'phone', 'schedule', 'appointment', 'book', 'register', 'form', 'paperwork', 'document', 'renew', 'cancel', 'update', 'submit', 'apply', 'passport', 'license', 'insurance', 'council', 'hmrc', 'gov'],
+      shopping: ['buy', 'get', 'pick up', 'order', 'shop', 'grocery', 'groceries', 'store', 'amazon', 'supermarket', 'tesco', 'sainsbury', 'waitrose', 'aldi', 'lidl', 'purchase', 'gift'],
+      work: ['meeting', 'project', 'deadline', 'report', 'presentation', 'client', 'boss', 'colleague', 'office', 'zoom', 'teams', 'slack', 'review', 'submit', 'research', 'thesis', 'paper', 'study', 'lecture', 'seminar', 'cambridge', 'phd'],
+      health: ['doctor', 'gp', 'gym', 'workout', 'exercise', 'medicine', 'dentist', 'run', 'walk', 'jog', 'yoga', 'meditate', 'physio', 'hospital', 'prescription', 'vitamin', 'diet', 'sleep', 'therapy', 'mental health'],
+      finance: ['pay', 'bill', 'invoice', 'tax', 'bank', 'transfer', 'budget', 'money', 'savings', 'invest', 'pension', 'mortgage', 'rent', 'expense', 'receipt', 'refund', 'salary', 'accountant']
+    };
+
+    // Predict category from title
+    const predictCategory = (title, categories) => {
+      if (!title) return null;
+      const lowerTitle = title.toLowerCase();
+      
+      let bestMatch = null;
+      let bestScore = 0;
+      
+      for (const [catId, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
+        const category = categories.find(c => c.id === catId);
+        if (!category) continue;
+        
+        for (const keyword of keywords) {
+          if (lowerTitle.includes(keyword.toLowerCase())) {
+            const score = keyword.length;
+            if (score > bestScore) {
+              bestScore = score;
+              bestMatch = category;
+            }
+          }
+        }
+      }
+      
+      return bestMatch;
+    };
+
+    const generateId = () => `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+    const formatDate = (dateStr) => {
+      if (!dateStr) return null;
+      const date = new Date(dateStr);
+      const today = new Date();
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      if (date.toDateString() === today.toDateString()) return 'Today';
+      if (date.toDateString() === tomorrow.toDateString()) return 'Tomorrow';
+      return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    };
+
+    const isOverdue = (dateStr) => {
+      if (!dateStr) return false;
+      const date = new Date(dateStr);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      return date < today;
+    };
+
+    // Tooltip component
+    const Tooltip = ({ children, text, position = 'top' }) => (
+      <div className="tooltip-container">
+        {children}
+        <span className={`tooltip ${position === 'right' ? 'tooltip-right' : ''}`}>{text}</span>
+      </div>
+    );
+
+    // Icons
+    const CheckIcon = () => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    );
+
+    const PlusIcon = () => (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+        <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+    );
+
+    const XIcon = () => (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    );
+
+    const TagIcon = () => (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" /><path d="M7 7h.01" />
+      </svg>
+    );
+
+    const SparklesIcon = () => (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z" />
+        <path d="M19 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z" />
+      </svg>
+    );
+
+    const EditIcon = () => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+      </svg>
+    );
+
+    const TrashIcon = () => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      </svg>
+    );
+
+    const UndoIcon = () => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+      </svg>
+    );
+
+    const CalendarIcon = () => (
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+      </svg>
+    );
+
+    const RepeatIcon = () => (
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <polyline points="17 1 21 5 17 9" /><path d="M3 11V9a4 4 0 0 1 4-4h14" /><polyline points="7 23 3 19 7 15" /><path d="M21 13v2a4 4 0 0 1-4 4H3" />
+      </svg>
+    );
+
+    const WarningIcon = () => (
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+    );
+
+    // Star component
+    const Star = ({ filled, size = 16 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+      </svg>
+    );
+
+    // Star Rating
+    const StarRating = ({ rating, onChange, readonly = false, size = 16 }) => {
+      const [hovered, setHovered] = useState(0);
+      const starLabels = ['Low priority', 'Below average', 'Normal priority', 'High priority', 'Urgent'];
+      
+      return (
+        <Tooltip text={starLabels[rating - 1] || 'Set priority'}>
+          <div className="stars" onMouseLeave={() => setHovered(0)}>
+            {[1, 2, 3, 4, 5].map((star) => (
+              <span
+                key={star}
+                onClick={() => !readonly && onChange?.(star)}
+                onMouseEnter={() => !readonly && setHovered(star)}
+                className={`star ${star <= (hovered || rating) ? 'filled' : ''} ${readonly ? 'readonly' : ''}`}
+              >
+                <Star filled={star <= (hovered || rating)} size={size} />
+              </span>
+            ))}
+          </div>
+        </Tooltip>
+      );
+    };
+
+    // Mini stars for top tasks
+    const MiniStars = ({ count }) => (
+      <div className="top-task-priority">
+        {Array.from({ length: count }, (_, i) => (
+          <Star key={i} filled size={10} />
+        ))}
+      </div>
+    );
+
+    // Confetti
+    const ConfettiBurst = ({ active, onComplete }) => {
+      useEffect(() => {
+        if (active) {
+          const timer = setTimeout(onComplete, 800);
+          return () => clearTimeout(timer);
+        }
+      }, [active, onComplete]);
+
+      if (!active) return null;
+
+      const particles = Array.from({ length: 12 }, (_, i) => ({
+        id: i,
+        angle: (i * 30) * (Math.PI / 180),
+        color: ['#10B981', '#6366F1', '#F59E0B', '#EC4899', '#3B82F6'][i % 5]
+      }));
+
+      return (
+        <div className="confetti-container">
+          {particles.map(p => (
+            <div
+              key={p.id}
+              className="confetti-particle animate-confetti"
+              style={{
+                backgroundColor: p.color,
+                '--tx': `${Math.cos(p.angle) * 40}px`,
+                '--ty': `${Math.sin(p.angle) * 40}px`,
+              }}
+            />
+          ))}
+        </div>
+      );
+    };
+
+    // Top Tasks Preview Component
+    const TopTasksPreview = ({ tasks, categories, onNavigate }) => {
+      const davidTasks = tasks
+        .filter(t => t.assignedTo === 'david')
+        .sort((a, b) => b.priority - a.priority)
+        .slice(0, 3);
+      
+      const sammyTasks = tasks
+        .filter(t => t.assignedTo === 'sammy')
+        .sort((a, b) => b.priority - a.priority)
+        .slice(0, 3);
+
+      const renderTaskList = (taskList, person) => {
+        if (taskList.length === 0) {
+          return <div className="top-tasks-empty">No tasks assigned</div>;
+        }
+        return (
+          <div className="top-tasks-list">
+            {taskList.map(task => {
+              const category = categories.find(c => c.id === task.category);
+              return (
+                <Tooltip key={task.id} text={`Priority ${task.priority}/5${category ? ` • ${category.name}` : ''}`}>
+                  <div className="top-task-item" onClick={() => onNavigate(person)}>
+                    <MiniStars count={task.priority} />
+                    {category && <span className="top-task-icon">{category.icon}</span>}
+                    <span className="top-task-title">{task.title}</span>
+                  </div>
+                </Tooltip>
+              );
+            })}
+          </div>
+        );
+      };
+
+      return (
+        <div className="top-tasks-section">
+          <div className="top-tasks-card">
+            <div className="top-tasks-header david">
+              <span>👨‍💻</span>
+              <span>David's Top Priorities</span>
+            </div>
+            {renderTaskList(davidTasks, 'david')}
+          </div>
+          <div className="top-tasks-card">
+            <div className="top-tasks-header sammy">
+              <span>👩‍💻</span>
+              <span>Sammy's Top Priorities</span>
+            </div>
+            {renderTaskList(sammyTasks, 'sammy')}
+          </div>
+        </div>
+      );
+    };
+
+    // Quick Add Bar
+    const QuickAddBar = ({ onAdd, categories }) => {
+      const [title, setTitle] = useState('');
+      const [isExpanded, setIsExpanded] = useState(false);
+      const [priority, setPriority] = useState(3);
+      const [category, setCategory] = useState('');
+      const [assignedTo, setAssignedTo] = useState('unallocated');
+      const [suggestedCategory, setSuggestedCategory] = useState(null);
+
+      // Predict category when title changes
+      useEffect(() => {
+        if (title.length > 2 && !category) {
+          const predicted = predictCategory(title, categories);
+          setSuggestedCategory(predicted);
+        } else {
+          setSuggestedCategory(null);
+        }
+      }, [title, category, categories]);
+
+      const handleSubmit = () => {
+        if (!title.trim()) return;
+        onAdd({
+          id: generateId(),
+          title: title.trim(),
+          description: '',
+          priority,
+          category,
+          dueDate: '',
+          assignedTo,
+          recurring: false,
+          createdAt: new Date().toISOString()
+        });
+        setTitle('');
+        setPriority(3);
+        setCategory('');
+        setAssignedTo('unallocated');
+        setIsExpanded(false);
+        setSuggestedCategory(null);
+      };
+
+      const handleKeyDown = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) handleSubmit();
+        if (e.key === 'Escape') { setIsExpanded(false); setTitle(''); }
+      };
+
+      const acceptSuggestion = () => {
+        if (suggestedCategory) {
+          setCategory(suggestedCategory.id);
+          setSuggestedCategory(null);
+        }
+      };
+
+      return (
+        <div className="quick-add">
+          <div className="quick-add-main">
+            <Tooltip text="Add a new task">
+              <div className="quick-add-icon"><PlusIcon /></div>
+            </Tooltip>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              onFocus={() => setIsExpanded(true)}
+              onKeyDown={handleKeyDown}
+              placeholder="Add a new task..."
+              className="quick-add-input"
+            />
+            {title && (
+              <Tooltip text="Press Enter to add">
+                <button onClick={handleSubmit} className="quick-add-submit">Add</button>
+              </Tooltip>
+            )}
+          </div>
+          <div className={`quick-add-options ${isExpanded && title ? 'expanded' : ''}`}>
+            <div className="option-group">
+              <span className="option-label">Priority</span>
+              <StarRating rating={priority} onChange={setPriority} size={14} />
+            </div>
+            <div className="option-group">
+              <span className="option-label">Assign</span>
+              <div className="option-pills">
+                {['unallocated', 'david', 'sammy'].map(person => (
+                  <Tooltip key={person} text={person === 'unallocated' ? 'Add to inbox' : `Assign to ${person}`}>
+                    <button
+                      onClick={() => setAssignedTo(person)}
+                      className={`option-pill ${assignedTo === person ? 'active' : ''}`}
+                    >
+                      {person === 'unallocated' ? 'None' : person.charAt(0).toUpperCase() + person.slice(1)}
+                    </button>
+                  </Tooltip>
+                ))}
+              </div>
+            </div>
+            <div className="option-group">
+              <span className="option-label">Category</span>
+              <select value={category} onChange={(e) => { setCategory(e.target.value); setSuggestedCategory(null); }} className="option-select">
+                <option value="">None</option>
+                {categories.map(cat => <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>)}
+              </select>
+            </div>
+            {suggestedCategory && !category && (
+              <div className="category-suggestion">
+                <span>💡 Suggested: {suggestedCategory.icon} {suggestedCategory.name}</span>
+                <button onClick={acceptSuggestion}>Apply</button>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    // Task Card
+    const TaskCard = ({ task, categories, onComplete, onAssign, onEdit, onDelete, viewMode }) => {
+      const [showConfetti, setShowConfetti] = useState(false);
+      const [isCompleting, setIsCompleting] = useState(false);
+      const category = categories.find(c => c.id === task.category);
+      const isCompact = viewMode === 'summary';
+      const isUnassigned = task.assignedTo === 'unallocated';
+
+      const handleComplete = () => {
+        if (isUnassigned) return;
+        setIsCompleting(true);
+        setShowConfetti(true);
+        setTimeout(() => onComplete(task.id), 400);
+      };
+
+      return (
+        <div
+          className={`task-card ${isCompleting ? 'completing' : ''} ${category ? 'has-category' : ''}`}
+          style={{ '--category-color': category?.color }}
+        >
+          <ConfettiBurst active={showConfetti} onComplete={() => setShowConfetti(false)} />
+          <div className="task-card-inner">
+            <Tooltip text={isUnassigned ? 'Assign to David or Sammy to complete' : 'Mark as complete'}>
+              <button onClick={handleComplete} className={`task-check ${isUnassigned ? 'disabled' : ''}`}>
+                <CheckIcon />
+              </button>
+            </Tooltip>
+            <div className="task-content">
+              <div className="task-header">
+                <div>
+                  <div className="task-title-row">
+                    {category && (
+                      <Tooltip text={category.name}>
+                        <span className="task-category-icon">{category.icon}</span>
+                      </Tooltip>
+                    )}
+                    <h4 className={`task-title ${isCompact ? 'compact' : 'detailed'}`}>{task.title}</h4>
+                  </div>
+                  {!isCompact && task.description && <p className="task-desc">{task.description}</p>}
+                </div>
+                <div className="quick-assign">
+                  {['unallocated', 'david', 'sammy'].filter(p => p !== task.assignedTo).map(person => (
+                    <Tooltip key={person} text={person === 'unallocated' ? 'Move to inbox' : `Assign to ${person}`}>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); onAssign(task.id, person); }}
+                        className="quick-assign-btn"
+                      >
+                        {person === 'unallocated' ? 'U' : person.charAt(0).toUpperCase()}
+                      </button>
+                    </Tooltip>
+                  ))}
+                </div>
+              </div>
+              <div className={`task-meta ${isCompact ? 'compact' : ''}`}>
+                <StarRating rating={task.priority} readonly size={14} />
+                {category && (
+                  <Tooltip text={`Category: ${category.name}`}>
+                    <span className="badge badge-category" style={{ '--badge-bg': category.bg, '--badge-color': category.color }}>
+                      {category.name}
+                    </span>
+                  </Tooltip>
+                )}
+                {task.dueDate && (
+                  <Tooltip text={`Due: ${new Date(task.dueDate).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`}>
+                    <span className={`badge badge-date ${isOverdue(task.dueDate) ? 'overdue' : ''}`}>
+                      <CalendarIcon /> {formatDate(task.dueDate)}
+                    </span>
+                  </Tooltip>
+                )}
+                {task.recurring && (
+                  <Tooltip text="This task repeats daily">
+                    <span className="badge badge-recurring"><RepeatIcon /> Daily</span>
+                  </Tooltip>
+                )}
+                {isUnassigned && (
+                  <Tooltip text="Assign this task to complete it">
+                    <span className="unassigned-warning">
+                      <WarningIcon /> Needs assignment
+                    </span>
+                  </Tooltip>
+                )}
+              </div>
+            </div>
+            <div className="task-actions">
+              <Tooltip text="Edit task">
+                <button onClick={() => onEdit(task)} className="task-action"><EditIcon /></button>
+              </Tooltip>
+              <Tooltip text="Delete task">
+                <button onClick={() => onDelete(task.id)} className="task-action delete"><TrashIcon /></button>
+              </Tooltip>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // Completed Task Card
+    const CompletedTaskCard = ({ task, categories, onRestore }) => {
+      const category = categories.find(c => c.id === task.category);
+      return (
+        <div className="completed-card">
+          <Tooltip text="Completed!">
+            <div className="completed-check"><CheckIcon /></div>
+          </Tooltip>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="completed-title-row">
+              {category && <span>{category.icon}</span>}
+              <h4 className="completed-title">{task.title}</h4>
+            </div>
+            <div className="completed-meta">
+              <StarRating rating={task.priority} readonly size={12} />
+              {category && <span>{category.name}</span>}
+              <span>Completed by {task.assignedTo.charAt(0).toUpperCase() + task.assignedTo.slice(1)}</span>
+              <span>{new Date(task.completedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+            </div>
+          </div>
+          <Tooltip text="Restore task">
+            <button onClick={() => onRestore(task.id)} className="restore-btn"><UndoIcon /></button>
+          </Tooltip>
+        </div>
+      );
+    };
+
+    // Empty State
+    const EmptyState = ({ type, onAddTask }) => {
+      const content = {
+        unallocated: { emoji: '📥', title: 'Inbox is clear!', subtitle: 'New tasks will land here first' },
+        david: { emoji: '👨‍💻', title: "David's list is empty", subtitle: 'Assign tasks from the inbox' },
+        sammy: { emoji: '👩‍💻', title: "Sammy's list is empty", subtitle: 'Assign tasks from the inbox' },
+        completed: { emoji: '🎯', title: 'No completed tasks yet', subtitle: 'Get started by checking off some tasks!' }
+      };
+      const c = content[type] || content.unallocated;
+      return (
+        <div className="empty-state">
+          <div className="empty-emoji">{c.emoji}</div>
+          <h3 className="empty-title">{c.title}</h3>
+          <p className="empty-subtitle">{c.subtitle}</p>
+          {type !== 'completed' && <button onClick={onAddTask} className="empty-btn">Add your first task</button>}
+        </div>
+      );
+    };
+
+    // Task Modal
+    const TaskModal = ({ isOpen, onClose, onSave, task, categories }) => {
+      const [formData, setFormData] = useState({
+        title: '', description: '', priority: 3, category: '', dueDate: '', assignedTo: 'unallocated', recurring: false
+      });
+      const [suggestedCategory, setSuggestedCategory] = useState(null);
+
+      useEffect(() => {
+        if (task) {
+          setFormData({ ...task });
+          setSuggestedCategory(null);
+        } else {
+          setFormData({ title: '', description: '', priority: 3, category: '', dueDate: '', assignedTo: 'unallocated', recurring: false });
+          setSuggestedCategory(null);
+        }
+      }, [task, isOpen]);
+
+      // Predict category when title changes
+      useEffect(() => {
+        if (formData.title.length > 2 && !formData.category) {
+          const predicted = predictCategory(formData.title, categories);
+          setSuggestedCategory(predicted);
+        } else {
+          setSuggestedCategory(null);
+        }
+      }, [formData.title, formData.category, categories]);
+
+      if (!isOpen) return null;
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!formData.title.trim()) return;
+        onSave({ ...task, ...formData, id: task?.id || generateId(), createdAt: task?.createdAt || new Date().toISOString() });
+        onClose();
+      };
+
+      const acceptSuggestion = () => {
+        if (suggestedCategory) {
+          setFormData({ ...formData, category: suggestedCategory.id });
+          setSuggestedCategory(null);
+        }
+      };
+
+      return (
+        <div className="modal-overlay" onClick={onClose}>
+          <div className="modal animate-modal-in" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">{task ? 'Edit Task' : 'New Task'}</h3>
+              <Tooltip text="Close">
+                <button onClick={onClose} className="modal-close"><XIcon /></button>
+              </Tooltip>
+            </div>
+            <form onSubmit={handleSubmit} className="modal-body">
+              <div className="form-group">
+                <label>What needs to be done?</label>
+                <input
+                  type="text"
+                  value={formData.title}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  className="form-input"
+                  placeholder="Enter task title..."
+                  autoFocus
+                />
+              </div>
+
+              {suggestedCategory && !formData.category && (
+                <div className="ai-suggestion">
+                  <span className="ai-suggestion-icon">🤖</span>
+                  <span className="ai-suggestion-text">
+                    Suggested category: <strong>{suggestedCategory.icon} {suggestedCategory.name}</strong>
+                  </span>
+                  <button type="button" onClick={acceptSuggestion} className="ai-suggestion-btn">Apply</button>
+                </div>
+              )}
+
+              <div className="form-group">
+                <label>Details (optional)</label>
+                <textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  className="form-input"
+                  rows={2}
+                  placeholder="Add more context..."
+                />
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Priority</label>
+                  <div className="star-input">
+                    <StarRating rating={formData.priority} onChange={(r) => setFormData({ ...formData, priority: r })} size={22} />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Assign to</label>
+                  <select value={formData.assignedTo} onChange={(e) => setFormData({ ...formData, assignedTo: e.target.value })} className="form-select">
+                    <option value="unallocated">Unallocated</option>
+                    <option value="david">David</option>
+                    <option value="sammy">Sammy</option>
+                  </select>
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Category</label>
+                  <select value={formData.category} onChange={(e) => { setFormData({ ...formData, category: e.target.value }); setSuggestedCategory(null); }} className="form-select">
+                    <option value="">No category</option>
+                    {categories.map(cat => <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Due date</label>
+                  <input type="date" value={formData.dueDate} onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })} className="form-input" />
+                </div>
+              </div>
+              <Tooltip text="Task will reappear in the inbox after completion">
+                <div
+                  className={`checkbox-group ${formData.recurring ? 'checked' : ''}`}
+                  onClick={() => setFormData({ ...formData, recurring: !formData.recurring })}
+                >
+                  <div className="checkbox-box">{formData.recurring && <CheckIcon />}</div>
+                  <div>
+                    <div className="checkbox-label">Recurring daily task</div>
+                    <div className="checkbox-hint">Automatically recreates after completion</div>
+                  </div>
+                </div>
+              </Tooltip>
+              <div className="form-actions">
+                <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
+                <button type="submit" className="btn btn-primary">{task ? 'Save Changes' : 'Create Task'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    };
+
+    // Category Modal
+    const CategoryModal = ({ isOpen, onClose, categories, onSave }) => {
+      const [newCategory, setNewCategory] = useState({ name: '', color: '#6366F1', icon: '📌' });
+      const [localCategories, setLocalCategories] = useState(categories);
+
+      useEffect(() => { setLocalCategories(categories); }, [categories, isOpen]);
+
+      if (!isOpen) return null;
+
+      const handleAdd = () => {
+        if (!newCategory.name.trim()) return;
+        const id = newCategory.name.toLowerCase().replace(/\s+/g, '_');
+        const bg = newCategory.color + '20';
+        setLocalCategories([...localCategories, { ...newCategory, id, bg }]);
+        setNewCategory({ name: '', color: '#6366F1', icon: '📌' });
+      };
+
+      const ICON_OPTIONS = ['📌', '🏠', '📋', '🛒', '💼', '❤️', '💰', '🎯', '📚', '✈️', '🎨', '🔧', '📦', '🎁', '🌱', '⭐'];
+
+      return (
+        <div className="modal-overlay" onClick={onClose}>
+          <div className="modal animate-modal-in" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">Manage Categories</h3>
+              <button onClick={onClose} className="modal-close"><XIcon /></button>
+            </div>
+            <div className="modal-body">
+              <div className="category-add">
+                <select 
+                  value={newCategory.icon} 
+                  onChange={(e) => setNewCategory({ ...newCategory, icon: e.target.value })}
+                  style={{ width: '3.5rem', padding: '0.5rem', fontSize: '1.25rem', background: '#f9fafb', border: 'none', borderRadius: '0.75rem', cursor: 'pointer' }}
+                >
+                  {ICON_OPTIONS.map(icon => <option key={icon} value={icon}>{icon}</option>)}
+                </select>
+                <input
+                  type="text"
+                  value={newCategory.name}
+                  onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
+                  placeholder="Category name"
+                  className="form-input"
+                  style={{ flex: 1 }}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
+                />
+                <input
+                  type="color"
+                  value={newCategory.color}
+                  onChange={(e) => setNewCategory({ ...newCategory, color: e.target.value })}
+                  className="color-input"
+                />
+                <Tooltip text="Add category">
+                  <button onClick={handleAdd} className="category-add-btn"><PlusIcon /></button>
+                </Tooltip>
+              </div>
+              <div className="category-list">
+                {localCategories.map(cat => (
+                  <div key={cat.id} className="category-item">
+                    <div className="category-item-info">
+                      <span className="category-icon">{cat.icon}</span>
+                      <div className="category-color" style={{ backgroundColor: cat.color }} />
+                      <span className="category-name">{cat.name}</span>
+                    </div>
+                    <Tooltip text="Remove category">
+                      <button onClick={() => setLocalCategories(localCategories.filter(c => c.id !== cat.id))} className="category-remove">
+                        <XIcon />
+                      </button>
+                    </Tooltip>
+                  </div>
+                ))}
+              </div>
+              <button onClick={() => { onSave(localCategories); onClose(); }} className="btn btn-primary" style={{ width: '100%' }}>
+                Save Categories
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // Dashboard
+    const Dashboard = ({ tasks, completedTasks, categories }) => {
+      const [dateRange, setDateRange] = useState({
+        start: new Date(Date.now() - 28 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        end: new Date().toISOString().split('T')[0]
+      });
+
+      const stats = useMemo(() => {
+        const startDate = new Date(dateRange.start);
+        const endDate = new Date(dateRange.end);
+        endDate.setHours(23, 59, 59, 999);
+
+        const filteredCompleted = completedTasks.filter(t => {
+          const completedAt = new Date(t.completedAt);
+          return completedAt >= startDate && completedAt <= endDate;
+        });
+
+        const weeklyData = {};
+        filteredCompleted.forEach(task => {
+          const date = new Date(task.completedAt);
+          const weekStart = new Date(date);
+          weekStart.setDate(date.getDate() - date.getDay());
+          const weekKey = weekStart.toISOString().split('T')[0];
+          if (!weeklyData[weekKey]) weeklyData[weekKey] = { total: 0, stars: 0, david: 0, sammy: 0, davidStars: 0, sammyStars: 0 };
+          weeklyData[weekKey].total += 1;
+          weeklyData[weekKey].stars += task.priority;
+          if (task.assignedTo === 'david') { weeklyData[weekKey].david += 1; weeklyData[weekKey].davidStars += task.priority; }
+          else if (task.assignedTo === 'sammy') { weeklyData[weekKey].sammy += 1; weeklyData[weekKey].sammyStars += task.priority; }
+        });
+
+        const weeks = Object.keys(weeklyData).sort();
+        const maxStars = Math.max(...Object.values(weeklyData).map(w => w.stars), 1);
+
+        const byCategory = {};
+        filteredCompleted.forEach(task => {
+          const cat = task.category || 'uncategorized';
+          if (!byCategory[cat]) byCategory[cat] = { count: 0, stars: 0 };
+          byCategory[cat].count += 1;
+          byCategory[cat].stars += task.priority;
+        });
+
+        return {
+          totalTasks: filteredCompleted.length,
+          totalStars: filteredCompleted.reduce((sum, t) => sum + t.priority, 0),
+          davidTasks: filteredCompleted.filter(t => t.assignedTo === 'david').length,
+          sammyTasks: filteredCompleted.filter(t => t.assignedTo === 'sammy').length,
+          davidStars: filteredCompleted.filter(t => t.assignedTo === 'david').reduce((sum, t) => sum + t.priority, 0),
+          sammyStars: filteredCompleted.filter(t => t.assignedTo === 'sammy').reduce((sum, t) => sum + t.priority, 0),
+          weeklyData, weeks, maxStars, byCategory,
+          pendingTasks: tasks.length,
+          pendingStars: tasks.reduce((sum, t) => sum + t.priority, 0)
+        };
+      }, [completedTasks, tasks, dateRange]);
+
+      const formatWeekLabel = (weekKey) => new Date(weekKey).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+      return (
+        <div className="dashboard">
+          <div className="date-range">
+            <div className="date-range-inner">
+              <span className="date-range-label">Date Range</span>
+              <div className="date-range-inputs">
+                <Tooltip text="Start date">
+                  <input type="date" value={dateRange.start} onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })} className="date-input" />
+                </Tooltip>
+                <span className="date-separator">to</span>
+                <Tooltip text="End date">
+                  <input type="date" value={dateRange.end} onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })} className="date-input" />
+                </Tooltip>
+              </div>
+            </div>
+          </div>
+
+          <div className="stats-grid">
+            <Tooltip text="Total tasks completed in date range">
+              <div className="stat-card">
+                <div className="stat-label">Tasks Done</div>
+                <div className="stat-value" style={{ color: '#10b981' }}>{stats.totalTasks} <span className="stat-icon">✓</span></div>
+              </div>
+            </Tooltip>
+            <Tooltip text="Sum of all priority stars from completed tasks">
+              <div className="stat-card">
+                <div className="stat-label">Stars Earned</div>
+                <div className="stat-value" style={{ color: '#f59e0b' }}>{stats.totalStars} <span className="stat-icon">★</span></div>
+              </div>
+            </Tooltip>
+            <Tooltip text="Tasks still to be completed">
+              <div className="stat-card">
+                <div className="stat-label">Pending</div>
+                <div className="stat-value" style={{ color: '#6b7280' }}>{stats.pendingTasks} <span className="stat-icon">○</span></div>
+              </div>
+            </Tooltip>
+            <Tooltip text="Priority stars from pending tasks">
+              <div className="stat-card">
+                <div className="stat-label">Pending Stars</div>
+                <div className="stat-value" style={{ color: '#9ca3af' }}>{stats.pendingStars} <span className="stat-icon">☆</span></div>
+              </div>
+            </Tooltip>
+          </div>
+
+          <div className="contribution-card">
+            <h3 className="card-title">Contribution Breakdown</h3>
+            <div className="contribution-grid">
+              <Tooltip text={`David completed ${stats.davidTasks} tasks`}>
+                <div className="person-card david">
+                  <div className="person-name">David</div>
+                  <div className="person-stars">{stats.davidStars}</div>
+                  <div className="person-tasks">stars from {stats.davidTasks} tasks</div>
+                </div>
+              </Tooltip>
+              <Tooltip text={`Sammy completed ${stats.sammyTasks} tasks`}>
+                <div className="person-card sammy">
+                  <div className="person-name">Sammy</div>
+                  <div className="person-stars">{stats.sammyStars}</div>
+                  <div className="person-tasks">stars from {stats.sammyTasks} tasks</div>
+                </div>
+              </Tooltip>
+            </div>
+          </div>
+
+          {stats.weeks.length > 0 && (
+            <div className="contribution-card">
+              <h3 className="card-title">Weekly Progress</h3>
+              <div className="weekly-chart">
+                {stats.weeks.map(week => {
+                  const data = stats.weeklyData[week];
+                  return (
+                    <Tooltip key={week} text={`David: ${data.davidStars}★ | Sammy: ${data.sammyStars}★`}>
+                      <div className="week-row">
+                        <div className="week-label">{formatWeekLabel(week)}</div>
+                        <div className="week-bar-container">
+                          <div className="week-bar-david" style={{ width: `${(data.davidStars / stats.maxStars) * 100}%` }} />
+                          <div className="week-bar-sammy" style={{ width: `${(data.sammyStars / stats.maxStars) * 100}%` }} />
+                        </div>
+                        <div className="week-total">{data.stars} ★</div>
+                      </div>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+              <div className="chart-legend">
+                <div className="legend-item"><div className="legend-color david" /><span className="legend-label">David</span></div>
+                <div className="legend-item"><div className="legend-color sammy" /><span className="legend-label">Sammy</span></div>
+              </div>
+            </div>
+          )}
+
+          {Object.keys(stats.byCategory).length > 0 && (
+            <div className="contribution-card">
+              <h3 className="card-title">By Category</h3>
+              <div className="category-grid">
+                {Object.entries(stats.byCategory).map(([catId, data]) => {
+                  const category = categories.find(c => c.id === catId);
+                  return (
+                    <Tooltip key={catId} text={`${data.count} tasks completed in ${category?.name || 'Uncategorized'}`}>
+                      <div className="category-stat" style={{ '--cat-color': category?.color || '#9CA3AF' }}>
+                        <div className="category-stat-header">
+                          <span>{category?.icon || '📌'}</span>
+                          <span className="category-stat-name">{category?.name || 'Uncategorized'}</span>
+                        </div>
+                        <div className="category-stat-value">
+                          <span className="category-stat-stars">{data.stars}</span>
+                          <span className="category-stat-star-icon">★</span>
+                          <span className="category-stat-count">({data.count} tasks)</span>
+                        </div>
+                      </div>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // Toast
+    const Toast = ({ show, message, onUndo, onClose }) => {
+      useEffect(() => { if (show) { const t = setTimeout(onClose, 5000); return () => clearTimeout(t); } }, [show, onClose]);
+      if (!show) return null;
+      return (
+        <div className="toast animate-toast-in">
+          <span className="toast-message">{message}</span>
+          <Tooltip text="Restore task">
+            <button onClick={onUndo} className="toast-undo">Undo</button>
+          </Tooltip>
+        </div>
+      );
+    };
+
+    // Main App
+    function App() {
+      const [tasks, setTasks] = useState(() => loadFromStorage(STORAGE_KEYS.tasks, []));
+      const [completedTasks, setCompletedTasks] = useState(() => loadFromStorage(STORAGE_KEYS.completed, []));
+      const [categories, setCategories] = useState(() => loadFromStorage(STORAGE_KEYS.categories, DEFAULT_CATEGORIES));
+
+      const [activeTab, setActiveTab] = useState('unallocated');
+      const [viewMode, setViewMode] = useState('summary');
+      const [showTaskModal, setShowTaskModal] = useState(false);
+      const [showCategoryModal, setShowCategoryModal] = useState(false);
+      const [editingTask, setEditingTask] = useState(null);
+      const [toast, setToast] = useState({ show: false, message: '', undoAction: null });
+
+      useEffect(() => { saveToStorage(STORAGE_KEYS.tasks, tasks); }, [tasks]);
+      useEffect(() => { saveToStorage(STORAGE_KEYS.completed, completedTasks); }, [completedTasks]);
+      useEffect(() => { saveToStorage(STORAGE_KEYS.categories, categories); }, [categories]);
+
+      // Recurring tasks check
+      useEffect(() => {
+        const checkRecurring = () => {
+          const today = new Date().toISOString().split('T')[0];
+          const lastCheck = localStorage.getItem('last_recurring_check');
+          if (lastCheck !== today) {
+            completedTasks.forEach(task => {
+              if (task.recurring) {
+                const completedDate = new Date(task.completedAt).toISOString().split('T')[0];
+                if (completedDate !== today) {
+                  const newTask = { ...task, id: generateId(), createdAt: new Date().toISOString(), dueDate: today };
+                  delete newTask.completedAt;
+                  setTasks(prev => [...prev, newTask]);
+                }
+              }
+            });
+            localStorage.setItem('last_recurring_check', today);
+          }
+        };
+        checkRecurring();
+        const interval = setInterval(checkRecurring, 60000);
+        return () => clearInterval(interval);
+      }, [completedTasks]);
+
+      const tabs = [
+        { id: 'unallocated', label: 'Inbox', emoji: '📥' },
+        { id: 'david', label: 'David', emoji: '👨‍💻' },
+        { id: 'sammy', label: 'Sammy', emoji: '👩‍💻' },
+        { id: 'completed', label: 'Done', emoji: '✅' },
+        { id: 'dashboard', label: 'Stats', emoji: '📊' }
+      ];
+
+      const filteredTasks = useMemo(() => {
+        return tasks.filter(t => t.assignedTo === activeTab).sort((a, b) => b.priority - a.priority);
+      }, [tasks, activeTab]);
+
+      const taskCounts = useMemo(() => ({
+        unallocated: tasks.filter(t => t.assignedTo === 'unallocated').length,
+        david: tasks.filter(t => t.assignedTo === 'david').length,
+        sammy: tasks.filter(t => t.assignedTo === 'sammy').length,
+        completed: completedTasks.length
+      }), [tasks, completedTasks]);
+
+      const handleAddTask = (taskData) => setTasks(prev => [...prev, taskData]);
+      const handleSaveTask = (taskData) => {
+        if (editingTask) setTasks(prev => prev.map(t => t.id === taskData.id ? taskData : t));
+        else setTasks(prev => [...prev, taskData]);
+        setEditingTask(null);
+      };
+      const handleCompleteTask = (taskId) => {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task || task.assignedTo === 'unallocated') return;
+        const completedTask = { ...task, completedAt: new Date().toISOString() };
+        setTasks(prev => prev.filter(t => t.id !== taskId));
+        setCompletedTasks(prev => [completedTask, ...prev]);
+        setToast({ show: true, message: '🎉 Task completed!', undoAction: () => { setCompletedTasks(prev => prev.filter(t => t.id !== taskId)); setTasks(prev => [...prev, task]); } });
+      };
+      const handleRestoreTask = (taskId) => {
+        const task = completedTasks.find(t => t.id === taskId);
+        if (!task) return;
+        const restoredTask = { ...task }; delete restoredTask.completedAt;
+        setCompletedTasks(prev => prev.filter(t => t.id !== taskId));
+        setTasks(prev => [...prev, restoredTask]);
+      };
+      const handleAssignTask = (taskId, newList) => setTasks(prev => prev.map(t => t.id === taskId ? { ...t, assignedTo: newList } : t));
+      const handleDeleteTask = (taskId) => {
+        const task = tasks.find(t => t.id === taskId);
+        setTasks(prev => prev.filter(t => t.id !== taskId));
+        setToast({ show: true, message: 'Task deleted', undoAction: () => setTasks(prev => [...prev, task]) });
+      };
+      const handleEditTask = (task) => { setEditingTask(task); setShowTaskModal(true); };
+
+      return (
+        <>
+          <header className="header">
+            <div className="header-inner">
+              <div className="header-top">
+                <div className="logo">
+                  <Tooltip text="Task Tracker v2">
+                    <div className="logo-icon"><SparklesIcon /></div>
+                  </Tooltip>
+                  <div className="logo-text">
+                    <h1>Task Tracker</h1>
+                    <p>David & Sammy</p>
+                  </div>
+                </div>
+                <div className="header-actions">
+                  <div className="view-toggle">
+                    <Tooltip text="Compact view">
+                      <button onClick={() => setViewMode('summary')} className={`view-btn ${viewMode === 'summary' ? 'active' : ''}`}>▤</button>
+                    </Tooltip>
+                    <Tooltip text="Detailed view">
+                      <button onClick={() => setViewMode('detail')} className={`view-btn ${viewMode === 'detail' ? 'active' : ''}`}>☰</button>
+                    </Tooltip>
+                  </div>
+                  <Tooltip text="Manage categories">
+                    <button onClick={() => setShowCategoryModal(true)} className="icon-btn"><TagIcon /></button>
+                  </Tooltip>
+                  <Tooltip text="Create new task">
+                    <button onClick={() => { setEditingTask(null); setShowTaskModal(true); }} className="new-task-btn">
+                      <PlusIcon /> <span>New Task</span>
+                    </button>
+                  </Tooltip>
+                </div>
+              </div>
+              <nav className="tabs">
+                {tabs.map(tab => (
+                  <Tooltip key={tab.id} text={tab.id === 'unallocated' ? 'Unassigned tasks' : tab.id === 'dashboard' ? 'View statistics' : `${tab.label}'s tasks`}>
+                    <button onClick={() => setActiveTab(tab.id)} className={`tab ${activeTab === tab.id ? 'active' : ''}`}>
+                      <span>{tab.emoji}</span>
+                      <span>{tab.label}</span>
+                      {taskCounts[tab.id] !== undefined && taskCounts[tab.id] > 0 && (
+                        <span className="tab-count">{taskCounts[tab.id]}</span>
+                      )}
+                    </button>
+                  </Tooltip>
+                ))}
+              </nav>
+            </div>
+          </header>
+
+          <main className="main">
+            <div className="content">
+              {['unallocated', 'david', 'sammy'].includes(activeTab) && (
+                <QuickAddBar onAdd={handleAddTask} categories={categories} />
+              )}
+
+              {/* Show top tasks preview on inbox */}
+              {activeTab === 'unallocated' && (tasks.filter(t => t.assignedTo === 'david').length > 0 || tasks.filter(t => t.assignedTo === 'sammy').length > 0) && (
+                <TopTasksPreview tasks={tasks} categories={categories} onNavigate={setActiveTab} />
+              )}
+
+              {activeTab === 'dashboard' ? (
+                <Dashboard tasks={tasks} completedTasks={completedTasks} categories={categories} />
+              ) : activeTab === 'completed' ? (
+                completedTasks.length === 0 ? (
+                  <EmptyState type="completed" />
+                ) : (
+                  completedTasks.map(task => (
+                    <CompletedTaskCard key={task.id} task={task} categories={categories} onRestore={handleRestoreTask} />
+                  ))
+                )
+              ) : (
+                filteredTasks.length === 0 ? (
+                  <EmptyState type={activeTab} onAddTask={() => { setEditingTask(null); setShowTaskModal(true); }} />
+                ) : (
+                  filteredTasks.map(task => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      categories={categories}
+                      onComplete={handleCompleteTask}
+                      onAssign={handleAssignTask}
+                      onEdit={handleEditTask}
+                      onDelete={handleDeleteTask}
+                      viewMode={viewMode}
+                    />
+                  ))
+                )
+              )}
+            </div>
+          </main>
+
+          <TaskModal isOpen={showTaskModal} onClose={() => { setShowTaskModal(false); setEditingTask(null); }} onSave={handleSaveTask} task={editingTask} categories={categories} />
+          <CategoryModal isOpen={showCategoryModal} onClose={() => setShowCategoryModal(false)} categories={categories} onSave={setCategories} />
+          <Toast show={toast.show} message={toast.message}
+            onUndo={() => { toast.undoAction?.(); setToast({ show: false, message: '', undoAction: null }); }}
+            onClose={() => setToast({ show: false, message: '', undoAction: null })} />
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
